@@ -1,0 +1,53 @@
+module rx_fifo(
+input [7:0]data_in,
+input clk,rst,
+input wr_en,st_en,
+output reg [7:0] tx_data,
+output reg fifo_full,fifo_empty
+);
+
+localparam NO_OP = 2'b00,
+           STORE = 2'b01,
+           WRITE  = 2'b10;
+
+reg [7:0] THR [0:15];
+
+reg [3:0] wr_ptr;
+reg [3:0] rd_ptr;
+reg [4:0] count;
+
+always @(posedge clk or negedge rst)
+begin
+    if(!rst)begin
+        tx_data <= 0;
+        wr_ptr <= 0;
+        rd_ptr <= 0;
+        count <= 0;
+        fifo_full <= 0;
+        fifo_empty <= 1;
+    end else begin
+        case({wr_en,st_en})
+        STORE:begin
+            if(!fifo_full)begin
+                THR[wr_ptr] <= data_in;
+                wr_ptr <= wr_ptr + 1;
+                count <= count + 1;
+            end
+        end
+
+        WRITE:begin
+            if(!fifo_empty)begin
+                tx_data <= THR[rd_ptr];
+                rd_ptr <= rd_ptr + 1;
+                count <= count - 1;
+            end
+        end
+        endcase
+
+        fifo_full  <= (count == 15);
+        fifo_empty <= (count == 0);
+
+    end
+end
+
+endmodule

@@ -1,0 +1,79 @@
+module uart_tx(
+    input clk_50,
+	input rst,baud_tick,
+    input parity_type,tx_start,
+    input [7:0] data_received,
+    output reg tx, tx_done
+);
+
+localparam START  = 3'd0;
+localparam DATA   = 3'd1;
+localparam PARITY = 3'd2;
+localparam STOP   = 3'd3;
+localparam IDLE   = 3'd4;
+
+reg [2:0] state;
+reg [2:0] bit_index;
+reg [7:0] data = 8'b00000000;
+
+always @(posedge clk_50 or negedge rst) begin
+	if (!rst) begin
+		state <=IDLE;
+		bit_index <=0;
+		data <=0;
+		tx <= 1;
+        tx_done <= 0;
+	end
+	else begin
+		 case (state)
+		 
+			 IDLE: begin
+				  tx_done <= 0;
+				  bit_index <= 0;
+				  tx <= 1;                    
+				  if (tx_start) begin         
+						data <= data_received; 
+						tx <= 0;                
+						state <= START;
+				  end else begin
+						state <= IDLE;
+				  end
+			 end
+
+			 START : begin
+				tx <= 0;
+				if(baud_tick)
+					state <= DATA;
+			 end
+
+			 DATA: begin
+				if (baud_tick) begin
+				tx <= data[bit_index];                      
+					if (bit_index == 7) begin
+						bit_index <= 0;
+						state <= PARITY;                    
+					end
+					else
+						bit_index <= bit_index + 1'b1;
+				  end 
+			 end
+
+			 PARITY: begin
+				tx <= (parity_type)?~(^data):(^data);
+				if(baud_tick)
+					state <= STOP;	
+			 end
+
+			 STOP: begin
+				tx <= 1;                            
+				if (baud_tick) begin
+					tx_done <= 1;
+					state <= IDLE;
+				end						
+			 end   
+		 endcase
+	 end
+end
+
+
+endmodule

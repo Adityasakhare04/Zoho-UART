@@ -1,0 +1,21 @@
+module UART_top(
+clk,
+rst,
+parity_type,
+tx_start,
+tx_data,
+tx,
+tx_done,
+DLL,
+DLH,
+);
+input clk;
+input rst;
+input parity_type;
+input tx_start;
+input [7:0] tx_data;
+input [7:0] DLL,DLH;
+output tx;
+output tx_done;
+
+wire bclk_tick;

@@ -1,0 +1,11 @@
+module tx_fifo(
+input [7:0]data_in,
+input clk,rst,
+input tx_done,
+output tx_start,
+output [7:0] tx_data
+);
+
+
+
+endmodule
